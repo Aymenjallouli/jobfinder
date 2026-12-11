@@ -20,9 +20,9 @@ You read it and press send. It never sends anything itself.
 
 | Step | What happens |
 | --- | --- |
-| **Collect** | Reads free job feeds and client-project boards every few hours. Your rules (remote only, posted this week, not senior, your stack) drop the rest before any AI call. |
-| **Score** | The AI rates each post out of 10 against your CV: stack, seniority, whether they can hire where you live, pay and freshness. It says why, and what to watch out for. |
-| **Find the contact** | Uses an email only if it is written on the posting or the company's own site, keeps the page it came from, and checks the domain receives mail. Addresses are never guessed. |
+| **Collect** | Asks free job feeds for your keywords every few hours. Your rules (remote only, posted this week, not senior, your stack) drop the rest before any AI call, along with posts that ask you for money and companies you excluded. |
+| **Score** | The AI rates each post out of 10 against your CV: stack, seniority, whether they can hire where you live, pay and freshness. Young startups and posts with a real person to reach score higher; fees, commission-only work and AI-training task farms score 0. Only posts that clear your bar are shown. |
+| **Find the contact** | Uses an email only if it is written on the posting or the company's own site, keeps the page it came from, and checks the domain receives mail. With Claude, also looks for the founder's, CTO's or recruiter's LinkedIn profile. Addresses and profiles are never guessed. |
 | **Write** | For strong matches, writes a short email (80 to 130 words) in the posting's language, following your own writing rules. |
 | **Draft** | Saves it to your mailbox's Drafts folder with your CV PDF attached, unchanged. |
 | **Track** | Watches your inbox and moves an item to Replies when someone answers. |
@@ -109,12 +109,16 @@ accounts usually block password sign-in for IMAP; use a personal mailbox instead
 | Source | Kind | Key needed |
 | --- | --- | :---: |
 | [Himalayas](https://himalayas.app) (filtered to your country) | Remote jobs | No |
-| [Remotive](https://remotive.com), [Remote OK](https://remoteok.com), [We Work Remotely](https://weworkremotely.com), [Jobicy](https://jobicy.com) | Remote jobs | No |
-| [Arbeitnow](https://www.arbeitnow.com) | Jobs in Europe | No |
-| Hacker News: *Who is hiring* and *Seeking freelancer* | Jobs and projects | No |
-| [Codeur.com](https://www.codeur.com) | Client projects (French) | No |
-| [Freelancer.com](https://www.freelancer.com) | Client projects | No |
+| [Remote OK](https://remoteok.com) and [Jobicy](https://jobicy.com) (searched by your keywords) | Remote jobs | No |
+| [Remotive](https://remotive.com), [We Work Remotely](https://weworkremotely.com) | Remote jobs | No |
+| Hacker News: *Who is hiring* and *Seeking freelancer* | Jobs and projects, often from startups | No |
+| [Arbeitnow](https://www.arbeitnow.com) (off by default: mostly Germany, no search) | Jobs in Europe | No |
+| [Codeur.com](https://www.codeur.com), [Freelancer.com](https://www.freelancer.com) (off by default: replying costs money) | Client projects | No |
 | AI web search | LinkedIn posts, job boards, client requests, new businesses | Claude |
+
+Feeds that offer a search are asked only for your `search.jobKeywords`. The others
+(Remotive, We Work Remotely, Hacker News) return everything, and your rules sort it
+locally in a second, at no cost: only what survives reaches the AI.
 
 Every posting links back to its source, as Remotive, Remote OK and Jobicy ask.
 `npm run check:sources` tests every feed without calling the AI.
@@ -130,6 +134,9 @@ To ship your own defaults with your profile, put them in `profile/settings.json`
 | --- | --- |
 | `search.doNotClaim` | Skills you do not have. The AI never claims them. |
 | `search.excludeLocations` | Drop jobs limited to these places, unless they also name one of your regions. |
+| `search.excludeCompanies` | Never show these companies (matched as whole words), for example AI-training task platforms. |
+| `search.jobKeywords` | What the searchable feeds are asked for: one tag or phrase each. |
+| `pipeline.reviewMinScore` | Posts below this score are hidden. |
 | `email.avoidPhrases` | Phrases (regular expressions) your emails must never contain. A draft that has one is rewritten once, then flagged. |
 | `pipeline.autoTailorMinScore` | Write the email automatically from this score up. |
 | `pipeline.autoDraft` | Save drafts to the mailbox without asking. |

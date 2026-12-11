@@ -215,6 +215,9 @@ input[type=checkbox], input[type=radio] { accent-color: var(--ink); }
 .ok { color: var(--ok); font-weight: 600; }
 .bad { color: var(--accent); font-weight: 600; }
 .addr { font-size: 1rem; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
+.li-line { margin: .5rem 0 0; font-size: .92rem; }
+.li-line a { font-weight: 600; color: var(--ink); }
+.li-line .hint { display: block; }
 .alts { list-style: none; padding: 0; margin: .6rem 0 0; font-size: .88rem; }
 .alts li { display: flex; gap: .6rem; align-items: baseline; padding: .35rem 0; border-top: 1px solid var(--rule); }
 .alts li span { flex: 1; overflow-wrap: anywhere; color: var(--body); }

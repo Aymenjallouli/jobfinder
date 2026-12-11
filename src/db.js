@@ -39,6 +39,7 @@ CREATE TABLE IF NOT EXISTS opportunities (
   scored_at       TEXT,
   contact_email   TEXT,
   contact_name    TEXT,
+  contact_linkedin TEXT,                         -- a person's linkedin.com/in/ profile
   contact_source  TEXT,
   contact_verified INTEGER,
   contacts        TEXT,                          -- json: every candidate address found
@@ -92,6 +93,9 @@ CREATE TABLE IF NOT EXISTS ai_calls (
 `);
 
 // Posts dropped by the rules are kept only to avoid judging them twice: no text.
+// Columns added after the first release.
+try { db.exec('ALTER TABLE opportunities ADD COLUMN contact_linkedin TEXT'); } catch { /* already there */ }
+
 db.exec("UPDATE opportunities SET description = '', contacts = NULL WHERE status = 'filtered' AND description != ''");
 
 export const now = () => new Date().toISOString();

@@ -64,7 +64,7 @@ JOBS (kind=job):
 - eligibility 0-3: 3 = explicitly open to ${where}, or names an employer of record (Deel, Remote.com, Oyster); 2 = remote-first company with a visibly distributed team; 1 = says remote, location unstated; 0 = restricted to a country or region that excludes the candidate, or hybrid/onsite elsewhere. Eligibility 0 means verdict skip.
 - pay 0-1: 1 = a range is posted; 0.5 = "competitive"; 0 = nothing.
 - fresh 0-1: 1 = last 48h; 0.5 = 3-7 days.
-- bonus up to 1.5 total: pluses named in the targeting rules (language, timezone, domain, tools).
+- bonus up to 1.5 total: +0.5 for a young startup (founded in the last few years, seed to series B, small team); +0.5 when a named person can be reached directly (founder, CTO, hiring manager, a personal email); the rest for pluses named in the targeting rules (language, timezone, domain, tools).
 
 FREELANCE (kind=freelance) and LEADS (kind=lead):
 - fit 0-3: how well the work matches the services in the targeting rules.
@@ -73,6 +73,13 @@ FREELANCE (kind=freelance) and LEADS (kind=lead):
 - pay 0-1: budget stated and reasonable.
 - fresh 0-1: posted in the last 48h = 1; up to 4 days = 0.5. For leads: opened recently = 1.
 - bonus up to 1.5: pluses named in the targeting rules, or a match with one of the candidate's past projects.
+
+NEVER WORTH IT (score 0, verdict skip, say why in red_flags):
+- the candidate is asked to pay anything: an application, registration, training or equipment fee, a deposit, a paid test or course;
+- commission-only or unpaid work, MLM, crypto "opportunities", reselling;
+- task-farm platforms that hire many contractors for AI training, data labelling or rating;
+- no identifiable company: no name, no website, only a messaging app or a personal free-mail address asking for personal data;
+- bidding or connects that cost money to reply.
 
 score = sum of dims, capped at 10. verdict: apply >= 7, maybe 5-6.9, skip < 5 (or any hard requirement failed).
 "keywords" must only contain things he really has per the CV, spelled the way the posting spells them.`;

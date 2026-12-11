@@ -21,10 +21,10 @@ export const DEFAULT_SETTINGS = {
     remoteok: true,
     wwr: true,
     jobicy: true,
-    arbeitnow: true,
+    arbeitnow: false, // no search: mostly on-site jobs in Germany
     hn: true,
-    codeur: true,
-    freelancer: true,
+    codeur: false, // replying to projects needs a paid plan
+    freelancer: false, // bidding is paid
     websearch_jobs: true,
     websearch_clients: true,
     websearch_newbiz: false,
@@ -36,7 +36,8 @@ export const DEFAULT_SETTINGS = {
     requireRemote: true,
     dropSenior: true,
     queriesPerRun: 2,
-    himalayasQueries: ['react', 'full stack', 'frontend', 'backend', 'node', 'python', 'typescript'],
+    // Searched on Himalayas, Remote OK and Jobicy, so those feeds only return matching jobs.
+    jobKeywords: ['react', 'full stack', 'frontend', 'backend', 'node', 'python', 'typescript'],
     freelancerQueries: ['website', 'react', 'next.js', 'landing page', 'web application', 'node.js'],
     // Web-search queries (claude provider only). One per line in Settings.
     jobQueries: [
@@ -55,6 +56,8 @@ export const DEFAULT_SETTINGS = {
     newBusinessQueries: ['new business opening 2026 studio OR clinic OR restaurant without website'],
     // A job whose location names one of these, and none of your hire regions, is dropped.
     excludeLocations: [],
+    // Companies never to show (e.g. task platforms you do not want).
+    excludeCompanies: [],
     titleInclude: [
       'developer', 'engineer', 'développeur', 'developpeur', 'ingénieur', 'ingenieur', 'entwickler',
       'frontend', 'front-end', 'front end', 'backend', 'back-end', 'full stack', 'fullstack', 'full-stack',

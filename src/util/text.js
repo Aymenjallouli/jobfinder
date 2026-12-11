@@ -124,3 +124,9 @@ export const safeName = (s = '') =>
     .map((w) => w[0].toUpperCase() + w.slice(1))
     .join('_')
     .slice(0, 60) || 'Opportunity';
+
+/** A person's LinkedIn profile URL, normalised; null for anything else (company pages, posts, search links). */
+export function linkedinProfile(url) {
+  const m = String(url || '').match(/^(?:https?:\/\/)?(?:[a-z]{2,3}\.)?linkedin\.com\/in\/([^/?#\s]+)/i);
+  return m ? `https://www.linkedin.com/in/${m[1]}` : null;
+}

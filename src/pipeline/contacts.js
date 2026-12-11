@@ -3,7 +3,7 @@ import { db, getOpp, now, updateOpp } from '../db.js';
 import { ask, canSearchWeb } from '../ai/index.js';
 import { log } from '../log.js';
 import { getPageText } from '../util/http.js';
-import { domainOf, extractEmails, htmlToText } from '../util/text.js';
+import { domainOf, extractEmails, htmlToText, linkedinProfile } from '../util/text.js';
 import { pool } from '../util/pool.js';
 
 /**
@@ -90,9 +90,12 @@ const CONTACT_SCHEMA = {
         additionalProperties: false,
       },
     },
+    hiring_person_name: { type: ['string', 'null'], description: 'The founder, CTO, hiring manager or recruiter for this role' },
+    hiring_person_role: { type: ['string', 'null'] },
+    hiring_person_linkedin: { type: ['string', 'null'], description: 'Their personal linkedin.com/in/ profile URL, only if you saw it' },
     notes: { type: 'string' },
   },
-  required: ['company_site', 'apply_method', 'form_url', 'emails', 'notes'],
+  required: ['company_site', 'apply_method', 'form_url', 'emails', 'hiring_person_name', 'hiring_person_role', 'hiring_person_linkedin', 'notes'],
   additionalProperties: false,
 };
 
@@ -114,6 +117,8 @@ export async function findContact(id, settings, { useWebSearch = true } = {}) {
   const contacts = [...(o.contacts || [])];
   let applyMethod = o.apply_method || null;
   let companySite = null;
+  let linkedin = o.contact_linkedin || null;
+  let person = null;
 
   if (PLATFORM_SOURCES.includes(o.source)) {
     applyMethod = 'platform';
@@ -128,13 +133,15 @@ export async function findContact(id, settings, { useWebSearch = true } = {}) {
     if (applyDomain && !isBoard(applyDomain)) companySite = `https://${applyDomain}`;
     if (companySite) contacts.push(...(await scanSite(companySite)));
 
-    // 3. AI web research (claude provider), only when nothing good was found locally.
+    // 3. AI web research (claude provider): when no good address was found locally,
+    //    or to find the person behind the role on LinkedIn.
     const goodLocal = contacts.some((c) => HR_PREFIX.test(c.email) || c.found === 'in the posting');
-    if (useWebSearch && canSearchWeb && !goodLocal && o.company) {
+    if (useWebSearch && canSearchWeb && (!goodLocal || !o.contact_linkedin) && o.company) {
       try {
         const out = await ask({
           task: 'contact',
-          prompt: `Find a real, publicly published email address to apply for this role or reach its hiring team.
+          prompt: `Find a real person to contact about this role: a publicly published email address, and the LinkedIn
+profile of the person who hires for it.
 
 Company: ${o.company}
 Role: ${o.title}
@@ -150,7 +157,10 @@ Rules:
 - Prefer, in order: the recruiter named in the posting, a jobs/careers/hr/rh/recrutement inbox, a founder/CTO address
   published for hiring, then a general contact address.
 - NEVER build an address from a name and a domain pattern. If none is published, return an empty list.
-- Say whether applying must go through a form/ATS (apply_method "form") or email works.`,
+- Say whether applying must go through a form/ATS (apply_method "form") or email works.
+- hiring_person: at a small company or startup, the founder or CTO; otherwise the recruiter or hiring manager named in
+  the posting or in their own post about the role. Give their personal linkedin.com/in/ URL only if you saw it in a
+  search result or on a page; never guess a profile slug. Leave the three fields null if unsure.`,
           system: 'You are a careful researcher. A wrong email address is worse than none.',
           schema: CONTACT_SCHEMA,
           tools: ['WebSearch', 'WebFetch'],
@@ -161,6 +171,11 @@ Rules:
         });
         companySite = out.company_site || companySite;
         applyMethod = out.apply_method;
+        const li = linkedinProfile(out.hiring_person_linkedin);
+        if (li) {
+          linkedin = li;
+          person = out.hiring_person_name ? { name: out.hiring_person_name, role: out.hiring_person_role || null } : null;
+        }
         for (const e of out.emails || []) {
           contacts.push({ email: e.email.toLowerCase().trim(), name: e.name, role: e.role, source_url: e.source_url, found: 'web search', verified: false });
         }
@@ -197,12 +212,14 @@ Rules:
   updateOpp(id, {
     contacts: ranked,
     contact_email: best?.email || null,
-    contact_name: best?.name || o.contact_name || null,
+    contact_name: best?.name || o.contact_name || person?.name || null,
+    contact_linkedin: linkedin,
     contact_source: best?.source_url || null,
     contact_verified: best ? Number(Boolean(best.verified)) : null,
     apply_method: applyMethod || (best ? 'email' : 'unknown'),
     contact_checked_at: now(),
   });
+  if (linkedin && linkedin !== o.contact_linkedin) log.info(`LinkedIn for #${id}: ${person ? `${person.name}${person.role ? `, ${person.role}` : ''} ` : ''}${linkedin}`, id);
   if (best) log.info(`Contact for #${id}: ${best.email} (${best.found}${best.verified ? ', verified on page' : ', NOT verified'})`, id);
   return getOpp(id);
 }

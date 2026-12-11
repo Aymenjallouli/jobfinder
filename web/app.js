@@ -84,7 +84,9 @@ function nextAction(o) {
 const WORKING = { score: 'Scoring…', tailor: 'Writing, about a minute…', draft: 'Saving draft…', contacts: 'Searching, about a minute…' };
 
 function contactLine(o) {
-  if (o.contact_email) return o.contact_verified ? '<span class="contact-line ok">Email found</span>' : '<span class="contact-line">Email to double-check</span>';
+  const li = o.contact_linkedin ? ' + LinkedIn' : '';
+  if (o.contact_email) return o.contact_verified ? `<span class="contact-line ok">Email found${li}</span>` : `<span class="contact-line">Email to double-check${li}</span>`;
+  if (o.contact_linkedin) return '<span class="contact-line ok">LinkedIn found</span>';
   if (o.apply_method === 'platform') return '<span class="contact-line">Reply on the platform</span>';
   if (o.apply_method === 'form') return '<span class="contact-line">Apply through a form</span>';
   return '';
@@ -353,7 +355,7 @@ function progressSteps(o) {
   const order = ['scored', 'contact', 'written', 'mailbox', 'sent'];
   const done = {
     scored: o.score != null,
-    contact: Boolean(o.contact_email) || ['platform', 'form'].includes(o.apply_method),
+    contact: Boolean(o.contact_email || o.contact_linkedin) || ['platform', 'form'].includes(o.apply_method),
     written: Boolean(o.tailored_at),
     mailbox: Boolean(o.drafted_at),
     sent: Boolean(o.applied_at) || ['applied', 'replied', 'interview', 'offer'].includes(o.status),
@@ -402,10 +404,18 @@ function applyTab(o) {
            <p>${o.contact_verified ? '<span class="ok">Written on the page it came from.</span>' : '<span class="bad">Not confirmed on the page it came from: check it before sending.</span>'}
            ${o.contact_source && /^https?:/.test(o.contact_source) ? ` <a href="${esc(o.contact_source)}" target="_blank" rel="noopener">See the source</a>` : ''}</p>`
         : `<p>${o.apply_method === 'platform' ? 'This client is reached through the platform: you will paste the proposal there.' : o.apply_method === 'form' ? 'This employer takes applications through a form: you will paste the letter there.' : o.contact_checked_at ? 'No published email address was found.' : 'Not looked for yet.'}</p>`}
+      ${o.contact_linkedin
+        ? `<p class="li-line">On LinkedIn: <a href="${esc(o.contact_linkedin)}" target="_blank" rel="noopener">${esc(o.contact_name || o.contact_linkedin.replace(/^https:\/\/www\./, ''))}</a>
+           <span class="hint">Open the profile before you write: check it is the right person.</span></p>`
+        : ''}
       ${alts.length ? `<ul class="alts">${alts.map((c) => `<li><span>${esc(c.email)} <span class="hint">(${esc(c.found || 'found')}${c.verified ? '' : ', unconfirmed'}${c.mx === false ? ', domain has no mail' : ''})</span></span><button class="link" data-use="${esc(c.email)}">Use this one</button></li>`).join('')}</ul>` : ''}
       <div class="inline-form">
         <input id="manualEmail" type="email" placeholder="Type an address you know" aria-label="Contact email">
         <button class="btn" data-act="setEmail">Use</button>
+      </div>
+      <div class="inline-form">
+        <input id="manualLinkedin" type="url" placeholder="https://www.linkedin.com/in/…" aria-label="LinkedIn profile" value="${esc(o.contact_linkedin || '')}">
+        <button class="btn" data-act="setLinkedin">Save</button>
       </div>
       ${o.apply_method !== 'platform' ? `<div class="row"><button class="btn small quiet" data-act="contacts">Search the web for a contact (about a minute)</button></div>` : ''}
     </div>`;
@@ -540,6 +550,13 @@ $('#drawerBody').addEventListener('click', async (e) => {
       if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(v)) return toast('That does not look like an email address', true);
       await patch(id, { contact_email: v });
       toast('Contact updated');
+      return openDrawer(id, 'apply');
+    }
+    case 'setLinkedin': {
+      const v = $('#manualLinkedin').value.trim();
+      if (v && !/linkedin\.com\/in\//i.test(v)) return toast('Use a profile link, like https://www.linkedin.com/in/name', true);
+      await patch(id, { contact_linkedin: v || null });
+      toast(v ? 'LinkedIn saved' : 'LinkedIn removed');
       return openDrawer(id, 'apply');
     }
     default:
@@ -690,7 +707,7 @@ const LABELS = {
   enabled: 'Search automatically', intervalHours: 'Hours between searches',
   maxAgeDaysJobs: 'Ignore jobs older than (days)', maxAgeDaysFreelance: 'Ignore projects older than (days)', requireRemote: 'Jobs must be fully remote',
   dropSenior: 'Skip senior and lead titles', queriesPerRun: 'Web searches per run',
-  himalayasQueries: 'Himalayas searches', freelancerQueries: 'Freelancer.com searches', jobQueries: 'Web search: jobs', clientQueries: 'Web search: clients',
+  jobKeywords: 'Job keywords (Himalayas, Remote OK, Jobicy)', excludeCompanies: 'Never show these companies', freelancerQueries: 'Freelancer.com searches', jobQueries: 'Web search: jobs', clientQueries: 'Web search: clients',
   newBusinessQueries: 'Web search: new businesses', titleInclude: 'Job title must contain one of', titleExclude: 'Skip job titles containing',
   seniorWords: 'Words that mean senior', freelanceInclude: 'Projects must mention one of', freelanceExclude: 'Skip projects containing', doNotClaim: 'Never claim these',
   scoreModel: 'Model for scoring', scoreEffort: 'Effort for scoring', searchModel: 'Model for web search', searchEffort: 'Effort for web search',

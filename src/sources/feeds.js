@@ -24,7 +24,7 @@ export const SOURCES = {
       const out = [];
       // With a country code, only jobs open to that country.
       const country = loadProfile().countryCode;
-      for (const q of settings.search.himalayasQueries) {
+      for (const q of settings.search.jobKeywords) {
         const data = await get(
           `https://himalayas.app/jobs/api/search?q=${encodeURIComponent(q)}${country ? `&country=${encodeURIComponent(country)}` : ''}&sort=recent`,
           { json: true }
@@ -73,10 +73,15 @@ export const SOURCES = {
 
   remoteok: {
     label: 'Remote OK',
-    async fetch() {
-      const data = await get('https://remoteok.com/api', { json: true });
-      return data
-        .filter((j) => j && j.id && j.position)
+    // Searched by tag, one request per keyword, instead of the whole feed.
+    async fetch(settings) {
+      const seen = new Map();
+      for (const k of settings.search.jobKeywords) {
+        const tag = k.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-');
+        const data = await get(`https://remoteok.com/api?tags=${encodeURIComponent(tag)}`, { json: true });
+        for (const j of data) if (j?.id && j.position) seen.set(j.id, j);
+      }
+      return [...seen.values()]
         .map((j) => ({
           external_id: String(j.id),
           kind: 'job',
@@ -125,9 +130,10 @@ export const SOURCES = {
 
   jobicy: {
     label: 'Jobicy',
-    async fetch() {
+    async fetch(settings) {
       const out = [];
-      for (const tag of ['react', 'javascript', 'python', 'node', 'typescript']) {
+      for (const k of settings.search.jobKeywords) {
+        const tag = encodeURIComponent(k.toLowerCase().trim().replace(/\s+/g, '-'));
         const data = await get(`https://jobicy.com/api/jobs?count=50&tag=${tag}`, { json: true });
         for (const j of data.jobs || []) {
           out.push({
@@ -151,7 +157,7 @@ export const SOURCES = {
   },
 
   arbeitnow: {
-    label: 'Arbeitnow (Europe)',
+    label: 'Arbeitnow (mostly Germany, no search)',
     async fetch() {
       const data = await get('https://www.arbeitnow.com/api/job-board-api', { json: true });
       return (data.data || []).map((j) => ({
@@ -216,7 +222,7 @@ export const SOURCES = {
   },
 
   codeur: {
-    label: 'Codeur.com (client projects, FR)',
+    label: 'Codeur.com (French client projects, replying needs a paid plan)',
     async fetch() {
       const xml = await get('https://www.codeur.com/projects.rss');
       return parseRss(xml).map((it) => {
@@ -242,7 +248,7 @@ export const SOURCES = {
   },
 
   freelancer: {
-    label: 'Freelancer.com (client projects)',
+    label: 'Freelancer.com (client projects, bidding is paid)',
     async fetch(settings) {
       const out = [];
       for (const q of settings.search.freelancerQueries) {

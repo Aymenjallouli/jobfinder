@@ -33,6 +33,25 @@ Many "Remote" listings mean remote within one country.
 - A timezone close to yours.
 - AI products, or Docker, AWS or CI/CD named as a plus.
 
+## Best fit: young startups with a real person to reach
+
+- Young startups (seed to series B, small team, founded recently) are the best
+  fit: they hire faster, read every email, and value full-stack range.
+- Prefer posts where a named person can be reached: a founder, CTO or hiring
+  manager with a personal work email or a LinkedIn profile. A generic careers
+  form is fine; a real person is better.
+
+## Never worth it (drop, score 0)
+
+- Anything that asks the applicant for money: application, registration or
+  training fees, deposits, paid tests, starter kits.
+- Commission-only or unpaid work, MLM, crypto "opportunities".
+- Task-farm platforms hiring crowds of contractors for AI training, data
+  labelling or rating.
+- No identifiable company, or contact only through a messaging app or a free
+  mail address asking for personal data.
+- Freelance marketplaces where replying costs money (paid bids or connects).
+
 ## Freelance and leads
 
 Good: business websites, web apps, dashboards, booking or quote systems, API

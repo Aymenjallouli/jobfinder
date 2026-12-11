@@ -29,9 +29,10 @@ const ITEM_SCHEMA = {
           description: { type: 'string', description: 'The post text as written (or a faithful excerpt up to ~1500 chars)' },
           contact_email: { type: ['string', 'null'], description: 'Only an address written on the page' },
           contact_name: { type: ['string', 'null'] },
+          contact_linkedin: { type: ['string', 'null'], description: "The hiring person's linkedin.com/in/ profile, only if seen" },
           why_relevant: { type: 'string' },
         },
-        required: ['url', 'title', 'company', 'posted_date', 'location', 'remote', 'description', 'contact_email', 'contact_name', 'why_relevant'],
+        required: ['url', 'title', 'company', 'posted_date', 'location', 'remote', 'description', 'contact_email', 'contact_name', 'contact_linkedin', 'why_relevant'],
         additionalProperties: false,
       },
     },
@@ -92,6 +93,8 @@ Rules:
 - Only report items you actually saw, each with the URL of the page you saw it on.
 - posted_date must come from the page or the search result. If you cannot tell the date, or it is older than ${days} days, leave the item out.
 - contact_email: only an address written on the page itself. Never construct one from a name or a domain pattern.
+- contact_linkedin: the personal linkedin.com/in/ profile of the founder, CTO or recruiter behind the post, only if you saw it. Never guess one.
+- Prefer young startups and posts where a named person can be reached. Skip anything that asks the applicant for money, pays commission only, or comes from AI-training task platforms.
 - description: the post's own words (or a faithful excerpt), not your summary.
 - Skip job aggregator spam, expired listings, and anything requiring a work authorization the candidate does not have.`;
 
@@ -122,6 +125,7 @@ Rules:
       tags: ['web-search', mode],
       description: [it.description, it.why_relevant ? `\n\n[Found by search: ${it.why_relevant}]` : ''].join(''),
       posted_at: toIso(it.posted_date),
+      contact_linkedin: it.contact_linkedin || null,
       seen_contact: it.contact_email ? { email: it.contact_email, name: it.contact_name, source_url: it.url } : null,
     }));
 }

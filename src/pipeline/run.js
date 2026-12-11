@@ -1,7 +1,8 @@
 import { db, now } from '../db.js';
 import { log } from '../log.js';
+import { aiStatus } from '../ai/index.js';
 import { getSettings, getState, setState } from '../settings.js';
-import { collect } from './collect.js';
+import { collect, sweepBlocked } from './collect.js';
 import { scorePending } from './score.js';
 import { findContactsPending } from './contacts.js';
 import { tailorPending } from './tailor.js';
@@ -33,6 +34,9 @@ async function runNow(trigger, steps) {
   const stats = {};
   let ok = 1;
   log.info(`Run #${runId} started (${trigger}): ${steps.join(' → ')}`);
+  const { signInError } = aiStatus();
+  if (signInError) log.warn(`Only the free feeds will run. ${signInError}`);
+  sweepBlocked(settings);
   const progress = (step) => (detail, p) => Object.assign(state, { step, detail, progress: p });
 
   const plan = {

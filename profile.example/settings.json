@@ -1,7 +1,8 @@
 {
   "search": {
     "doNotClaim": ["Kubernetes", "Go", "Rust"],
-    "excludeLocations": ["US", "USA", "United States", "Canada", "LATAM", "APAC", "India"]
+    "excludeLocations": ["US", "USA", "United States", "Canada", "LATAM", "APAC", "India"],
+    "excludeCompanies": ["Mercor", "micro1", "Outlier", "DataAnnotation", "Crossover"]
   },
   "email": {
     "avoidPhrases": ["I am writing to express", "passionate about leveraging"]

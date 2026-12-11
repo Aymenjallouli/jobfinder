@@ -4,7 +4,7 @@ import { SOURCES } from '../sources/feeds.js';
 import { webSearch } from '../sources/websearch.js';
 import { canSearchWeb } from '../ai/index.js';
 import { loadProfile } from '../profile.js';
-import { detectLang, fingerprint, norm, extractEmails } from '../util/text.js';
+import { detectLang, fingerprint, norm, extractEmails, linkedinProfile } from '../util/text.js';
 import { pool } from '../util/pool.js';
 
 const WEB_MODES = { websearch_jobs: 'jobs', websearch_clients: 'clients', websearch_newbiz: 'newbiz' };
@@ -32,14 +32,43 @@ function locationRules(settings) {
   };
 }
 
+/** Posts that ask the applicant for money, or pay only on commission. */
+const PAY_TO_APPLY =
+  /(application fee|registration fee|training fee|starter kit|pay (a|the|an) (fee|deposit)|deposit (is )?required|frais d'inscription|commission[- ]only|commission seulement|100% commission|pyramid|\bmlm\b)/i;
+
 /**
  * Cheap rules, no AI: drop what fails a hard requirement so the scorer only
  * sees plausible items. Returns null to keep, or the reason it was dropped.
  */
+/** Never worth an application, whatever the kind: excluded companies and pay-to-apply posts. */
+export function blocked(item, s) {
+  const company = item.company || '';
+  const named = (name) => new RegExp(`(^|[^a-z0-9])${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|[^a-z0-9])`, 'i').test(company);
+  if ((s.search.excludeCompanies || []).some(named)) return 'excluded company';
+  if (PAY_TO_APPLY.test(`${item.title || ''}\n${item.description || ''}`)) return 'asks for money or pays commission only';
+  return null;
+}
+
+/** Re-apply those rules to posts already stored, so a new rule also clears the inbox. */
+export function sweepBlocked(settings) {
+  const rows = db.prepare("SELECT id, title, company, description FROM opportunities WHERE status IN ('new', 'scored')").all();
+  const drop = db.prepare("UPDATE opportunities SET status = 'filtered', filter_reason = ?, description = '', contacts = NULL, updated_at = ? WHERE id = ?");
+  let n = 0;
+  for (const r of rows) {
+    const reason = blocked(r, settings);
+    if (reason) n += drop.run(reason, now(), r.id).changes;
+  }
+  if (n) log.info(`Removed ${n} stored post${n === 1 ? '' : 's'} that ask for money or come from excluded companies`);
+  return n;
+}
+
 export function prefilter(item, s, where = locationRules(s)) {
   const title = ` ${item.title.toLowerCase()} `;
   const body = `${title} ${(item.tags || []).join(' ').toLowerCase()} ${(item.description || '').slice(0, 3000).toLowerCase()}`;
   const ageDays = item.posted_at ? (Date.now() - Date.parse(item.posted_at)) / 86400e3 : null;
+
+  const never = blocked(item, s);
+  if (never) return never;
 
   if (item.kind === 'job') {
     if (ageDays !== null && ageDays > s.search.maxAgeDaysJobs) return `older than ${s.search.maxAgeDaysJobs} days`;
@@ -66,8 +95,8 @@ const insert = db.prepare(`
   INSERT OR IGNORE INTO opportunities
     (uid, fingerprint, source, kind, title, company, url, apply_url, location, remote, salary, tags,
      description, lang, posted_at, found_at, status, filter_reason, contact_email, contact_name, contact_source,
-     contact_verified, contacts, updated_at)
-  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+     contact_verified, contacts, contact_linkedin, updated_at)
+  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 `);
 const fpSeen = db.prepare("SELECT id FROM opportunities WHERE fingerprint = ? AND found_at > datetime('now', '-45 days') LIMIT 1");
 
@@ -102,7 +131,7 @@ export function store(source, items, settings) {
       it.lang && it.lang.length === 2 ? it.lang : detectLang(`${it.title}\n${desc}`), it.posted_at || null, ts,
       reason ? 'filtered' : 'new', reason, contacts[0]?.email || null, contacts[0]?.name || null,
       contacts[0]?.source_url || null, contacts[0] ? Number(contacts[0].verified) : null,
-      contacts.length ? JSON.stringify(contacts) : null, ts
+      contacts.length ? JSON.stringify(contacts) : null, reason ? null : linkedinProfile(it.contact_linkedin), ts
     );
     if (r.changes) {
       counts.inserted++;

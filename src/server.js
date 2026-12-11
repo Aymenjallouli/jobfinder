@@ -13,7 +13,7 @@ import { findContact } from './pipeline/contacts.js';
 import { tailor } from './pipeline/tailor.js';
 import { createDraft, testMailbox } from './pipeline/drafts.js';
 import { runPipeline, runState, startScheduler, exclusive, STEPS } from './pipeline/run.js';
-import { detectLang, toIso } from './util/text.js';
+import { detectLang, linkedinProfile, toIso } from './util/text.js';
 
 ensureProfile();
 
@@ -35,7 +35,7 @@ const STAGES = {
   archive: ['rejected', 'archived'],
 };
 const LIST_COLS = `id, source, kind, title, company, url, location, remote, salary, lang, posted_at, found_at, status,
-  filter_reason, score, verdict, contact_email, contact_verified, apply_method, tailored_at, drafted_at, starred,
+  filter_reason, score, verdict, contact_email, contact_verified, contact_linkedin, apply_method, tailored_at, drafted_at, starred,
   json_extract(analysis, '$.summary') AS summary`;
 
 // ---------- opportunities ----------
@@ -119,7 +119,7 @@ app.get('/api/opportunities/:id', (req, res) => {
     source_label: SOURCE_LABELS[o.source] || o.source });
 });
 
-const EDITABLE = ['status', 'notes', 'starred', 'email_subject', 'email_body', 'contact_email', 'contact_name', 'kind'];
+const EDITABLE = ['status', 'notes', 'starred', 'email_subject', 'email_body', 'contact_email', 'contact_name', 'contact_linkedin', 'kind'];
 app.patch('/api/opportunities/:id', (req, res) => {
   const id = Number(req.params.id);
   const o = getOpp(id);
@@ -132,6 +132,10 @@ app.patch('/api/opportunities/:id', (req, res) => {
     patch.contact_email = patch.contact_email ? String(patch.contact_email).trim().toLowerCase() : null;
     patch.contact_verified = patch.contact_email ? 1 : null; // typed in by hand: trusted
     patch.contact_source = patch.contact_email ? 'entered by hand' : null;
+  }
+  if ('contact_linkedin' in patch) {
+    patch.contact_linkedin = patch.contact_linkedin ? linkedinProfile(patch.contact_linkedin) : null;
+    if (req.body.contact_linkedin && !patch.contact_linkedin) return res.status(400).json({ error: 'Use a profile link, like https://www.linkedin.com/in/name' });
   }
   if ('starred' in patch) patch.starred = patch.starred ? 1 : 0;
   updateOpp(id, patch);
