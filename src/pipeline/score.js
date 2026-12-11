@@ -155,7 +155,8 @@ ${(o.description || '').slice(0, 5000)}
         scored++;
       }
     } catch (err) {
-      log.error(`Scoring batch failed: ${err.message}`);
+      // Sign-in and usage-limit errors are reported once by the AI layer.
+      if (!['AiNotSignedIn', 'AiPaused'].includes(err.name)) log.error(`Scoring batch failed: ${err.message}`);
     }
     onProgress(`scored ${scored} of ${rows.length}`, scored / rows.length);
   });

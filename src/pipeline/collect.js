@@ -130,7 +130,7 @@ export async function collect(settings, onProgress = () => {}) {
       log.info(`${key}: ${stats[key].fetched} fetched, ${stats[key].kept} new kept, ${stats[key].dropped} filtered, ${stats[key].duplicate} seen`);
     } catch (err) {
       stats[key] = { error: err.message, ms: Date.now() - started };
-      log.warn(`${key} failed: ${err.message}`);
+      if (!['AiNotSignedIn', 'AiPaused'].includes(err.name)) log.warn(`${key} failed: ${err.message}`);
     }
     finished++;
     const left = enabled.filter((k) => !stats[k]).map((k) => (WEB_MODES[k] ? 'web search' : k));

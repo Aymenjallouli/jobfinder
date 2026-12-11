@@ -166,7 +166,7 @@ Rules:
         }
         if (out.notes) log.info(`Contact search for #${id}: ${out.notes.slice(0, 200)}`, id);
       } catch (err) {
-        log.warn(`Contact search for #${id} failed: ${err.message}`, id);
+        if (!['AiNotSignedIn', 'AiPaused'].includes(err.name)) log.warn(`Contact search for #${id} failed: ${err.message}`, id);
       }
     }
   }

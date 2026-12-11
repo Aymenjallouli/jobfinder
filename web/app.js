@@ -566,7 +566,10 @@ async function poll() {
       bar.firstElementChild.style.width = `${Math.round(((Math.max(0, idx) + (run.progress || 0)) / 6) * 100)}%`;
     } else {
       bar.hidden = true;
-      el.textContent = status.pausedUntil
+      el.classList.toggle('bad', Boolean(status.signInError));
+      el.textContent = status.signInError
+        ? 'AI not signed in: see Settings'
+        : status.pausedUntil
         ? `AI paused until ${time(status.pausedUntil)}: usage limit reached`
         : run.nextRunAt ? `Next search at ${time(run.nextRunAt)}` : 'Automatic search is off';
       if (wasRunning) {
@@ -703,7 +706,7 @@ const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'];
 async function loadSettings() {
   const [{ settings, sourceLabels }, health] = await Promise.all([api('/api/settings'), api('/api/health')]);
   $('#health').innerHTML = `
-    <dt>AI</dt><dd>${esc(health.ai.auth)}${health.ai.webSearch ? '' : ' <span class="muted">(no web search)</span>'}</dd>
+    <dt>AI</dt><dd>${health.ai.signInError ? `<span class="bad">${esc(health.ai.signInError)}</span>` : `${esc(health.ai.auth)}${health.ai.webSearch ? '' : ' <span class="muted">(no web search)</span>'}`}</dd>
     <dt>Profile</dt><dd>${health.profile.ok ? `${esc(health.profile.name)}, CV in ${Object.keys(health.profile.cvs).join(', ')}` : `<span class="bad">${esc(health.profile.error)}</span>`} <span class="muted">${esc(health.profile.dir || '')}</span></dd>
     <dt>Mailbox</dt><dd>${health.mail ? '<span class="ok">Connected settings found</span>' : '<span class="bad">Not set up: add IMAP_USER and IMAP_PASS to .env</span>'}</dd>`;
 

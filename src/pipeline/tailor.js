@@ -180,7 +180,7 @@ export async function tailorPending(settings, onProgress = () => {}) {
       await tailor(r.id, settings);
       done++;
     } catch (err) {
-      log.error(`Tailor #${r.id} failed: ${err.message}`, r.id);
+      if (!['AiNotSignedIn', 'AiPaused'].includes(err.name)) log.error(`Tailor #${r.id} failed: ${err.message}`, r.id);
     }
     onProgress(`tailored ${++finished}/${rows.length}`, finished / rows.length);
   });
