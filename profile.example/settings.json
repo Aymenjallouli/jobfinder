@@ -1,0 +1,9 @@
+{
+  "search": {
+    "doNotClaim": ["Kubernetes", "Go", "Rust"],
+    "excludeLocations": ["US", "USA", "United States", "Canada", "LATAM", "APAC", "India"]
+  },
+  "email": {
+    "avoidPhrases": ["I am writing to express", "passionate about leveraging"]
+  }
+}

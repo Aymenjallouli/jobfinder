@@ -1,0 +1,40 @@
+{
+  "name": "jobfinder",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Self-hosted job and client finder for developers: scores fresh postings against your CV with AI, writes the email and saves it as a draft with your CV attached.",
+  "keywords": [
+    "job-search",
+    "freelance",
+    "ai",
+    "claude",
+    "openai",
+    "dashboard",
+    "self-hosted",
+    "docker"
+  ],
+  "license": "MIT",
+  "author": "Aymen Jallouli",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Aymenjallouli/jobfinder.git"
+  },
+  "type": "module",
+  "scripts": {
+    "start": "node --no-warnings=ExperimentalWarning src/server.js",
+    "dev": "node --no-warnings=ExperimentalWarning --watch src/server.js",
+    "check:sources": "node --no-warnings=ExperimentalWarning scripts/check-sources.js"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "dependencies": {
+    "@anthropic-ai/claude-agent-sdk": "^0.3.341",
+    "@fontsource/archivo": "^5.3.1",
+    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "express": "^5.3.0",
+    "imapflow": "^2.12.2",
+    "nodemailer": "^10.6.6",
+    "unpdf": "^3.0.0"
+  }
+}

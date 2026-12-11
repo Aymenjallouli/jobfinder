@@ -1,0 +1,9 @@
+node_modules
+data
+profile
+.env
+.git
+docker-compose.override.yml
+*.log
+*.md
+!profile.example/*.md

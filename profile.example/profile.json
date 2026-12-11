@@ -1,0 +1,16 @@
+{
+  "name": "Jane Doe",
+  "headline": "Full Stack Developer",
+  "email": "jane@example.com",
+  "location": "Lisbon, Portugal",
+  "country": "Portugal",
+  "countryCode": "PT",
+  "timezone": "UTC+0",
+  "hireRegions": ["Europe", "EMEA", "Worldwide", "Anywhere"],
+  "github": "",
+  "links": ["https://janedoe.dev", "https://www.linkedin.com/in/janedoe"],
+  "cv": {
+    "en": "cv-en.pdf"
+  },
+  "signature": "Jane Doe\nFull Stack Developer\njanedoe.dev"
+}

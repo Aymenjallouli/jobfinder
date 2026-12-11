@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jobfinder</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='3' y='3' width='10' height='10' fill='%23d7261e'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<header class="top">
+  <div class="top-inner">
+    <a class="brand" href="#inbox"><span class="mark" aria-hidden="true"></span>Jobfinder</a>
+    <nav class="nav" aria-label="Sections">
+      <a href="#inbox" data-tab="inbox">Opportunities</a>
+      <a href="#activity" data-tab="activity">Activity</a>
+      <a href="#settings" data-tab="settings">Settings</a>
+    </nav>
+    <div class="top-actions">
+      <p id="runStatus" class="run-status" aria-live="polite"></p>
+      <button id="addBtn" class="btn">Add a post</button>
+      <button id="runBtn" class="btn primary">Search now</button>
+    </div>
+  </div>
+  <div class="progress" id="runProgress" hidden><span></span></div>
+</header>
+
+<!-- ============ Opportunities ============ -->
+<main id="view-inbox" class="view">
+  <p class="today" id="today"></p>
+
+  <nav class="stages" id="stages" aria-label="Stages"></nav>
+  <p class="stage-help" id="stageHelp"></p>
+
+  <form class="toolbar" id="toolbar" autocomplete="off">
+    <div class="search">
+      <input id="q" name="q" type="search" placeholder="Search, or ask: “French website projects with an email”" aria-label="Search">
+      <button type="button" class="btn" id="askBtn" title="The AI turns your sentence into filters">Ask</button>
+    </div>
+    <div class="seg" role="radiogroup" aria-label="Kind">
+      <label><input type="radio" name="kinds" value="" checked><span>All</span></label>
+      <label><input type="radio" name="kinds" value="job"><span>Jobs</span></label>
+      <label><input type="radio" name="kinds" value="freelance"><span>Freelance</span></label>
+      <label><input type="radio" name="kinds" value="lead"><span>Leads</span></label>
+    </div>
+    <select name="minScore" aria-label="Minimum score">
+      <option value="">Any score</option>
+      <option value="5">Score 5+</option>
+      <option value="7">Score 7+</option>
+      <option value="8">Score 8+</option>
+    </select>
+    <label class="chip"><input type="checkbox" name="hasEmail" value="true"><span>Has email</span></label>
+    <select name="sort" aria-label="Sort">
+      <option value="score">Best match first</option>
+      <option value="posted">Newest first</option>
+    </select>
+    <details class="more">
+      <summary>More filters</summary>
+      <div class="more-panel">
+        <label>Language
+          <select name="langs"><option value="">Any</option><option value="en">English</option><option value="fr">French</option><option value="de">German</option></select>
+        </label>
+        <label>Posted within
+          <select name="maxAgeDays"><option value="">Any time</option><option value="1">24 hours</option><option value="3">3 days</option><option value="7">7 days</option></select>
+        </label>
+        <label>Source
+          <select name="sources" id="fsource"><option value="">All sources</option></select>
+        </label>
+        <label class="chip"><input type="checkbox" name="remoteOnly" value="true"><span>Remote only</span></label>
+        <label class="chip"><input type="checkbox" name="starred" value="true"><span>Starred</span></label>
+        <button type="button" class="link" id="resetFilters">Clear all filters</button>
+      </div>
+    </details>
+  </form>
+
+  <p class="count" id="count"></p>
+  <ul class="cards" id="cards" aria-label="Opportunities"></ul>
+  <div class="empty" id="empty" hidden></div>
+</main>
+
+<!-- ============ Activity ============ -->
+<main id="view-activity" class="view" hidden>
+  <section class="panel">
+    <h2>Last 30 days</h2>
+    <ol class="funnel" id="funnel"></ol>
+  </section>
+  <div class="two">
+    <section class="panel">
+      <h2>What each source brought this week</h2>
+      <table class="plain" id="sourceTable"></table>
+    </section>
+    <section class="panel">
+      <h2>Searches</h2>
+      <ol class="runs" id="runList"></ol>
+      <h2 class="mt">AI usage</h2>
+      <div id="aiUse"></div>
+    </section>
+  </div>
+  <section class="panel">
+    <details>
+      <summary><h2 class="inline">Technical log</h2></summary>
+      <pre class="log" id="log" tabindex="0"></pre>
+    </details>
+  </section>
+</main>
+
+<!-- ============ Settings ============ -->
+<main id="view-settings" class="view narrow" hidden>
+  <section class="panel">
+    <h2>Setup</h2>
+    <dl class="kv" id="health"></dl>
+    <div class="row">
+      <button class="btn" id="mailTest">Test the mailbox</button>
+      <a class="btn" href="/api/cv/en" target="_blank" rel="noopener">Open your CV</a>
+    </div>
+    <p class="hint" id="mailResult"></p>
+    <p class="hint">Your profile folder holds what the AI looks for and how it writes: <code>profile.json</code>, <code>targeting.md</code>, <code>writing.md</code> and your CV PDFs. Edit those files; changes apply on the next search.</p>
+  </section>
+  <form id="settingsForm"></form>
+  <div class="save-bar"><button class="btn primary" id="saveSettings">Save settings</button><span id="saveMsg" class="hint"></span></div>
+</main>
+
+<!-- ============ Detail panel ============ -->
+<div class="scrim" id="scrim" hidden></div>
+<aside id="drawer" class="drawer" aria-label="Opportunity" hidden>
+  <div id="drawerBody"></div>
+</aside>
+
+<dialog id="addDialog">
+  <form method="dialog" id="addForm">
+    <h2>Add a post</h2>
+    <p class="hint">Found something on LinkedIn, in an email or a group? Paste it here. The AI reads it, scores it, and it joins the list.</p>
+    <label for="addText">The post</label>
+    <textarea id="addText" rows="9" placeholder="Paste the whole post, including any email address in it"></textarea>
+    <label for="addUrl">Link to it (optional)</label>
+    <input id="addUrl" type="url" placeholder="https://">
+    <p class="hint" id="addMsg"></p>
+    <div class="row end">
+      <button class="btn" value="cancel" formnovalidate>Cancel</button>
+      <button class="btn primary" id="addSubmit" value="default">Add and score</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast" class="toast" role="status" hidden></div>
+<script type="module" src="/app.js"></script>
+<datalist id="models"></datalist>
+</body>
+</html>

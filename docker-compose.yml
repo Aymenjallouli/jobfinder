@@ -1,0 +1,14 @@
+services:
+  jobfinder:
+    build: .
+    container_name: jobfinder
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      PORT: 4310    # inside the container; choose the outside port with PORT in .env
+    # Only reachable from this computer: the dashboard has no login.
+    ports:
+      - "127.0.0.1:${PORT:-4310}:4310"
+    volumes:
+      - ./data:/app/data        # database and logs
+      - ./profile:/app/profile  # your profile.json, CV PDFs and writing rules
