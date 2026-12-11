@@ -24,6 +24,11 @@ export const AI = {
   model: env.AI_MODEL || '',
 };
 
+/** Optional keys for sources that need one. A source without its key is skipped. */
+export const KEYS = {
+  jsearch: env.JSEARCH_API_KEY || '',
+};
+
 export const MAIL = {
   host: env.IMAP_HOST || 'imap.gmail.com',
   port: Number(env.IMAP_PORT) || 993,

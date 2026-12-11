@@ -232,12 +232,12 @@ export async function findContactsPending(settings, onProgress = () => {}) {
        ORDER BY score DESC LIMIT 25`
     )
     .all(settings.pipeline.contactMinScore);
-  // The free lookup runs for all of them; the AI web search only for the
-  // best few, the ones about to be tailored.
+  // The free lookup runs for all of them; the AI web search for the best
+  // ones, up to webContactSearchPerRun (they come highest score first).
   let webBudget = settings.pipeline.webContactSearchPerRun;
   let done = 0;
   await pool(rows, 4, async (r) => {
-    const useWebSearch = r.score >= settings.pipeline.autoTailorMinScore && webBudget-- > 0;
+    const useWebSearch = r.score >= (settings.pipeline.reviewMinScore ?? 6) && webBudget-- > 0;
     try {
       await findContact(r.id, settings, { useWebSearch });
     } catch (err) {

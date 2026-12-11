@@ -25,7 +25,9 @@ export const DEFAULT_SETTINGS = {
     hn: true,
     codeur: false, // replying to projects needs a paid plan
     freelancer: false, // bidding is paid
+    jsearch: true, // needs JSEARCH_API_KEY in .env, skipped without it
     websearch_jobs: true,
+    websearch_boards: true,
     websearch_clients: true,
     websearch_newbiz: false,
   },
@@ -38,6 +40,11 @@ export const DEFAULT_SETTINGS = {
     queriesPerRun: 2,
     // Searched on Himalayas, Remote OK and Jobicy, so those feeds only return matching jobs.
     jobKeywords: ['react', 'full stack', 'frontend', 'backend', 'node', 'python', 'typescript'],
+    // JSearch (Google Jobs): empty = "<keyword> developer remote" for each keyword.
+    // Countries are two-letter codes; empty = the API's default.
+    jsearchQueries: [],
+    jsearchCountries: [],
+    jsearchPerDay: 4,
     freelancerQueries: ['website', 'react', 'next.js', 'landing page', 'web application', 'node.js'],
     // Web-search queries (claude provider only). One per line in Settings.
     jobQueries: [
@@ -47,6 +54,13 @@ export const DEFAULT_SETTINGS = {
       'Node.js backend developer remote contractor new job',
       'junior software engineer remote global hiring',
       'Next.js developer remote job new posting',
+    ],
+    // Web-search queries aimed at the big job boards (claude provider only).
+    boardQueries: [
+      'site:linkedin.com/jobs/view remote React developer',
+      'site:welcometothejungle.com remote full stack developer',
+      'site:wellfound.com/jobs remote full stack engineer startup',
+      'site:indeed.com remote React developer',
     ],
     clientQueries: [
       '"looking for a web developer" website small business posted this week',
@@ -110,7 +124,7 @@ export const DEFAULT_SETTINGS = {
     contactMinScore: 6,
     // The AI web search for contacts is the expensive part of a run; the free
     // lookup (posting and company pages) always runs.
-    webContactSearchPerRun: 3,
+    webContactSearchPerRun: 10,
     autoTailorMinScore: 7.5,
     maxTailorPerRun: 8,
     autoDraft: true,

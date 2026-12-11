@@ -114,7 +114,8 @@ accounts usually block password sign-in for IMAP; use a personal mailbox instead
 | Hacker News: *Who is hiring* and *Seeking freelancer* | Jobs and projects, often from startups | No |
 | [Arbeitnow](https://www.arbeitnow.com) (off by default: mostly Germany, no search) | Jobs in Europe | No |
 | [Codeur.com](https://www.codeur.com), [Freelancer.com](https://www.freelancer.com) (off by default: replying costs money) | Client projects | No |
-| AI web search | LinkedIn posts, job boards, client requests, new businesses | Claude |
+| Google Jobs through [JSearch](https://rapidapi.com/letscrape-6bRBa3QguO5/api/jsearch) | LinkedIn, Indeed, Glassdoor and Welcome to the Jungle listings | Free key |
+| AI web search | LinkedIn Jobs and posts, Welcome to the Jungle, Wellfound, Indeed, client requests | Claude |
 
 Feeds that offer a search are asked only for your `search.jobKeywords`. The others
 (Remotive, We Work Remotely, Hacker News) return everything, and your rules sort it

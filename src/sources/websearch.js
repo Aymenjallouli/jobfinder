@@ -30,9 +30,10 @@ const ITEM_SCHEMA = {
           contact_email: { type: ['string', 'null'], description: 'Only an address written on the page' },
           contact_name: { type: ['string', 'null'] },
           contact_linkedin: { type: ['string', 'null'], description: "The hiring person's linkedin.com/in/ profile, only if seen" },
+          apply_url: { type: ['string', 'null'], description: "The company's own careers or application page for this item, if found" },
           why_relevant: { type: 'string' },
         },
-        required: ['url', 'title', 'company', 'posted_date', 'location', 'remote', 'description', 'contact_email', 'contact_name', 'contact_linkedin', 'why_relevant'],
+        required: ['url', 'title', 'company', 'posted_date', 'location', 'remote', 'description', 'contact_email', 'contact_name', 'contact_linkedin', 'apply_url', 'why_relevant'],
         additionalProperties: false,
       },
     },
@@ -49,6 +50,16 @@ const MODES = {
     brief: `Find NEW job postings (posted within the last {DAYS} days) that fit the candidate below: remote roles from employers
 that can hire where the candidate lives. LinkedIn posts from recruiters or founders that say "send your CV to <email>" are
 especially valuable: report the email exactly as written.`,
+  },
+  boards: {
+    kind: 'job',
+    queriesKey: 'boardQueries',
+    maxAge: (s) => s.search.maxAgeDaysJobs,
+    brief: `Find NEW job postings (posted within the last {DAYS} days) on the big job platforms: LinkedIn Jobs, Welcome to
+the Jungle, Wellfound, Indeed, Glassdoor. They must fit the candidate below: fully remote, from employers that can hire
+where the candidate lives. Startups are the best fit. LinkedIn and Indeed pages often cannot be opened: then use what the
+search result shows (title, company, date, snippet), and look for the same job on the company's own careers page; report
+that page as apply_url.`,
   },
   clients: {
     kind: 'freelance',
@@ -86,7 +97,9 @@ ${cfg.brief.replaceAll('{DAYS}', String(days))}
 The candidate:
 ${profileDigest()}
 
-Run these searches (adapt the wording if a search returns nothing useful), open the promising results, and collect up to 12 items:
+Run these searches (adapt the wording if a search returns nothing useful), open the promising results, and collect up to 12 items.
+You have a limited number of steps: open at most 6 pages, and do not retry pages that refuse to load (LinkedIn and Indeed usually do).
+Return what you have before you run out.
 ${picked.map((q) => `- ${q}`).join('\n')}
 
 Rules:
@@ -94,6 +107,7 @@ Rules:
 - posted_date must come from the page or the search result. If you cannot tell the date, or it is older than ${days} days, leave the item out.
 - contact_email: only an address written on the page itself. Never construct one from a name or a domain pattern.
 - contact_linkedin: the personal linkedin.com/in/ profile of the founder, CTO or recruiter behind the post, only if you saw it. Never guess one.
+- Skip marketplaces where replying costs money: Codeur, Freelancer, Upwork, Fiverr, PeoplePerHour, Guru, Malt paid missions.
 - Prefer young startups and posts where a named person can be reached. Skip anything that asks the applicant for money, pays commission only, or comes from AI-training task platforms.
 - description: the post's own words (or a faithful excerpt), not your summary.
 - Skip job aggregator spam, expired listings, and anything requiring a work authorization the candidate does not have.`;
@@ -106,7 +120,7 @@ Rules:
     tools: ['WebSearch', 'WebFetch'],
     model: settings.ai.searchModel,
     effort: settings.ai.searchEffort,
-    maxTurns: 14,
+    maxTurns: 24,
     maxBudgetUsd: 2,
   });
 
@@ -118,7 +132,7 @@ Rules:
       title: it.title.slice(0, 200),
       company: it.company,
       url: it.url,
-      apply_url: it.url,
+      apply_url: it.apply_url || it.url,
       location: it.location,
       remote: it.remote === null ? null : it.remote ? 1 : 0,
       salary: null,

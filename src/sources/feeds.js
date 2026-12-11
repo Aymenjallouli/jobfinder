@@ -1,6 +1,8 @@
 import { get } from '../util/http.js';
 import { htmlToText, parseRss, toIso, decodeEntities } from '../util/text.js';
 import { loadProfile } from '../profile.js';
+import { KEYS } from '../config.js';
+import { getState, setState } from '../settings.js';
 
 /**
  * Free public feeds. Each `fetch` returns normalised items:
@@ -18,6 +20,55 @@ const money = (min, max, cur, period) => {
 };
 
 export const SOURCES = {
+  jsearch: {
+    label: 'Google Jobs via JSearch: LinkedIn, Indeed, Glassdoor, Welcome to the Jungle (free key)',
+    available: () => Boolean(KEYS.jsearch),
+    // The free plan allows about 200 requests a month: a few searches, once a day.
+    async fetch(settings) {
+      const last = getState('jsearch:lastRun');
+      if (last && Date.now() - Date.parse(last) < 20 * 3600e3) return [];
+      const queries = settings.search.jsearchQueries?.length
+        ? settings.search.jsearchQueries
+        : settings.search.jobKeywords.map((k) => `${k} developer remote`);
+      const countries = settings.search.jsearchCountries?.length ? settings.search.jsearchCountries : [null];
+      const combos = queries.flatMap((q) => countries.map((c) => [q, c]));
+      const n = Math.min(combos.length, Math.max(1, settings.search.jsearchPerDay || 4));
+      const start = getState('rotation:jsearch', 0) % combos.length;
+      setState('rotation:jsearch', start + n);
+      setState('jsearch:lastRun', new Date().toISOString());
+      const days = settings.search.maxAgeDaysJobs <= 1 ? 'today' : settings.search.maxAgeDaysJobs <= 3 ? '3days' : 'week';
+      const seen = new Map();
+      for (let i = 0; i < n; i++) {
+        const [query, country] = combos[(start + i) % combos.length];
+        const qs = new URLSearchParams({ query, page: '1', num_pages: '1', date_posted: days, work_from_home: 'true', remote_jobs_only: 'true' });
+        if (country) qs.set('country', country);
+        const data = await get(`https://jsearch.p.rapidapi.com/search?${qs}`, {
+          json: true,
+          headers: { 'x-rapidapi-key': KEYS.jsearch, 'x-rapidapi-host': 'jsearch.p.rapidapi.com' },
+        });
+        for (const j of data?.data || []) if (j?.job_id && j.job_title) seen.set(j.job_id, j);
+      }
+      return [...seen.values()].map((j) => {
+        const direct = (j.apply_options || []).find((o) => o.is_direct)?.apply_link;
+        return {
+          external_id: j.job_id,
+          kind: 'job',
+          title: j.job_title,
+          company: j.employer_name || null,
+          url: j.job_apply_link || j.job_google_link,
+          apply_url: direct || j.employer_website || j.job_apply_link,
+          location: j.job_location || [j.job_city, j.job_state, j.job_country].filter(Boolean).join(', ') || 'Remote',
+          remote: j.job_is_remote === false ? 0 : 1,
+          salary: money(j.job_min_salary, j.job_max_salary, j.job_salary_currency, (j.job_salary_period || '').toLowerCase()),
+          // The board it was published on comes first: the dashboard shows it.
+          tags: [j.job_publisher, j.job_employment_type].filter(Boolean),
+          description: j.job_description || '',
+          posted_at: toIso(j.job_posted_at_datetime_utc || j.job_posted_at_timestamp),
+        };
+      });
+    },
+  },
+
   himalayas: {
     label: 'Himalayas',
     async fetch(settings) {

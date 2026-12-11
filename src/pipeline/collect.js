@@ -7,11 +7,12 @@ import { loadProfile } from '../profile.js';
 import { detectLang, fingerprint, norm, extractEmails, linkedinProfile } from '../util/text.js';
 import { pool } from '../util/pool.js';
 
-const WEB_MODES = { websearch_jobs: 'jobs', websearch_clients: 'clients', websearch_newbiz: 'newbiz' };
+const WEB_MODES = { websearch_jobs: 'jobs', websearch_boards: 'boards', websearch_clients: 'clients', websearch_newbiz: 'newbiz' };
 
 export const SOURCE_LABELS = {
   ...Object.fromEntries(Object.entries(SOURCES).map(([k, v]) => [k, v.label])),
   websearch_jobs: 'AI web search: jobs (LinkedIn posts, job boards)',
+  websearch_boards: 'AI web search: LinkedIn Jobs, Welcome to the Jungle, Wellfound, Indeed',
   websearch_clients: 'AI web search: people asking for a website',
   websearch_newbiz: 'AI web search: new businesses without a site (cold)',
   manual: 'Added by hand',
@@ -33,6 +34,9 @@ function locationRules(settings) {
 }
 
 /** Posts that ask the applicant for money, or pay only on commission. */
+/** Marketplaces where answering a client costs money (paid plans, bids or connects). */
+const PAID_REPLY = /\b(codeur\.com|freelancer\.[a-z.]+|upwork\.com|fiverr\.com|peopleperhour\.com|guru\.com)\//i;
+
 const PAY_TO_APPLY =
   /(application fee|registration fee|training fee|starter kit|pay (a|the|an) (fee|deposit)|deposit (is )?required|frais d'inscription|commission[- ]only|commission seulement|100% commission|pyramid|\bmlm\b)/i;
 
@@ -46,19 +50,30 @@ export function blocked(item, s) {
   const named = (name) => new RegExp(`(^|[^a-z0-9])${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|[^a-z0-9])`, 'i').test(company);
   if ((s.search.excludeCompanies || []).some(named)) return 'excluded company';
   if (PAY_TO_APPLY.test(`${item.title || ''}\n${item.description || ''}`)) return 'asks for money or pays commission only';
+  if (PAID_REPLY.test(`${item.url || ''} ${item.apply_url || ''}`)) return 'replying costs money on this platform';
   return null;
 }
 
-/** Re-apply those rules to posts already stored, so a new rule also clears the inbox. */
+/** Re-apply the rules to posts already stored, so a new rule also clears the inbox. */
 export function sweepBlocked(settings) {
-  const rows = db.prepare("SELECT id, title, company, description FROM opportunities WHERE status IN ('new', 'scored')").all();
+  const rows = db
+    .prepare("SELECT id, kind, title, company, description, url, apply_url, location, remote, tags FROM opportunities WHERE status IN ('new', 'scored')")
+    .all();
+  const where = locationRules(settings);
   const drop = db.prepare("UPDATE opportunities SET status = 'filtered', filter_reason = ?, description = '', contacts = NULL, updated_at = ? WHERE id = ?");
   let n = 0;
+  // Sources turned off in Settings take their posts with them.
+  const off = Object.entries(settings.sources).filter(([, on]) => !on).map(([k]) => k);
+  if (off.length) {
+    n += db.prepare(`UPDATE opportunities SET status = 'filtered', filter_reason = 'source turned off', updated_at = ?
+      WHERE status IN ('new', 'scored') AND source IN (${off.map(() => '?').join(',')})`).run(now(), ...off).changes;
+  }
   for (const r of rows) {
-    const reason = blocked(r, settings);
+    // Every rule except age: a post already in the inbox stays until you act on it.
+    const reason = prefilter({ ...r, tags: JSON.parse(r.tags || '[]'), posted_at: null }, settings, where);
     if (reason) n += drop.run(reason, now(), r.id).changes;
   }
-  if (n) log.info(`Removed ${n} stored post${n === 1 ? '' : 's'} that ask for money or come from excluded companies`);
+  if (n) log.info(`Removed ${n} stored post${n === 1 ? '' : 's'}: from sources turned off, excluded companies, or asking for money`);
   return n;
 }
 
@@ -77,7 +92,9 @@ export function prefilter(item, s, where = locationRules(s)) {
     if (s.search.dropSenior && includesAny(title, s.search.seniorWords)) return 'senior/lead title';
     if (s.search.requireRemote && item.remote === 0) return 'not remote';
     // "Remote (US)" is out when US is excluded; "US or anywhere" goes to the scorer.
-    const loc = item.location || '';
+    // The place can also be in the title: "React Engineer - Remote, Latin America".
+    const inTitle = item.title.match(/remote\s*[,:(\-–—|]\s*([^)|]+)/i)?.[1] || '';
+    const loc = `${item.location || ''} ${inTitle}`.trim();
     if (where.restricted?.test(loc) && !where.open?.test(loc)) return `location restricted: ${loc}`;
     if (where.nonUs && /(must be (located|based|authori[sz]ed) in the (us|united states)|us citizens? only|w-?2 only|security clearance)/i.test(body))
       return 'US-only eligibility';
@@ -146,7 +163,7 @@ export async function collect(settings, onProgress = () => {}) {
   const stats = {};
   // Web-search sources need a provider that can search (claude).
   const enabled = Object.entries(settings.sources)
-    .filter(([k, on]) => on && (!WEB_MODES[k] || canSearchWeb))
+    .filter(([k, on]) => on && (!WEB_MODES[k] || canSearchWeb) && SOURCES[k]?.available?.() !== false)
     .map(([k]) => k);
   let finished = 0;
   onProgress(`reading ${enabled.length} sources`, 0);

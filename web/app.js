@@ -707,7 +707,7 @@ const LABELS = {
   enabled: 'Search automatically', intervalHours: 'Hours between searches',
   maxAgeDaysJobs: 'Ignore jobs older than (days)', maxAgeDaysFreelance: 'Ignore projects older than (days)', requireRemote: 'Jobs must be fully remote',
   dropSenior: 'Skip senior and lead titles', queriesPerRun: 'Web searches per run',
-  jobKeywords: 'Job keywords (Himalayas, Remote OK, Jobicy)', excludeCompanies: 'Never show these companies', freelancerQueries: 'Freelancer.com searches', jobQueries: 'Web search: jobs', clientQueries: 'Web search: clients',
+  jobKeywords: 'Job keywords (Himalayas, Remote OK, Jobicy)', excludeCompanies: 'Never show these companies', freelancerQueries: 'Freelancer.com searches', jobQueries: 'Web search: jobs', boardQueries: 'Web search: LinkedIn, WTTJ, Wellfound, Indeed', jsearchQueries: 'JSearch searches (empty = your job keywords)', jsearchCountries: 'JSearch countries (two-letter codes)', jsearchPerDay: 'JSearch searches a day (free plan: about 6)', clientQueries: 'Web search: clients',
   newBusinessQueries: 'Web search: new businesses', titleInclude: 'Job title must contain one of', titleExclude: 'Skip job titles containing',
   seniorWords: 'Words that mean senior', freelanceInclude: 'Projects must mention one of', freelanceExclude: 'Skip projects containing', doNotClaim: 'Never claim these',
   scoreModel: 'Model for scoring', scoreEffort: 'Effort for scoring', searchModel: 'Model for web search', searchEffort: 'Effort for web search',

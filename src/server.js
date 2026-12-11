@@ -116,7 +116,7 @@ app.get('/api/opportunities/:id', (req, res) => {
     cv_lang: cvLang,
     cv_name: cvFile ? path.basename(cvFile) : null,
     cv_exists: Boolean(cvFile && fs.existsSync(cvFile)),
-    source_label: SOURCE_LABELS[o.source] || o.source });
+    source_label: (o.source === 'jsearch' && [].concat(o.tags || [])[0]) || SOURCE_LABELS[o.source] || o.source });
 });
 
 const EDITABLE = ['status', 'notes', 'starred', 'email_subject', 'email_body', 'contact_email', 'contact_name', 'contact_linkedin', 'kind'];
